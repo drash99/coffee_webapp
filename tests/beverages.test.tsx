@@ -16,6 +16,34 @@ const mount = (props: Partial<Parameters<typeof LoggingApp>[0]> = {}) => render(
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
 
+it.each([
+  { type: 'Tea', heading: 'New tea session', name: 'Garden Oolong', style: 'oolong', styleLabel: 'Oolong' },
+  { type: 'Wine', heading: 'New wine tasting', name: 'Cellar Red', style: 'red', styleLabel: 'Red' },
+])('separates the $type product save from the tasting draft', async ({ type, heading, name, style, styleLabel }) => {
+  mount();
+  expect(within(screen.getByRole('region', { name: 'Bean' })).getByRole('button', { name: 'Save bean' })).toBeTruthy();
+  expect(within(screen.getByRole('region', { name: 'Brew' })).getByRole('group', { name: 'Rating' })).toBeTruthy();
+  click(type);
+  const product = within(screen.getByRole('region', { name: type }));
+  const tasting = within(screen.getByRole('region', { name: heading }));
+  expect(tasting.getByRole('group', { name: 'Rating' })).toBeTruthy();
+  change('Name', name);
+  change('Style', style);
+  change('Tasting notes', 'Keep this draft');
+  fireEvent.click(product.getByRole('button', { name: 'Save beverage' }));
+  await product.findByText('Saved.');
+  expect(product.getByRole('combobox', { name: 'Saved beverage' })).toBeTruthy();
+  expect(product.getByText(styleLabel, { selector: 'div' })).toBeTruthy();
+  expect(tasting.getByDisplayValue('Keep this draft')).toBeTruthy();
+  expect(localGetAllData().beans).toHaveLength(1);
+  expect(localGetAllData().brews).toHaveLength(0);
+  fireEvent.click(tasting.getByRole('button', { name: 'Save tasting' }));
+  await tasting.findByText('Saved.');
+  expect(localGetAllData().brews[0]).toMatchObject({
+    bean_uid: localGetAllData().beans[0].uid, taste_note: 'Keep this draft',
+  });
+});
+
 it('records tea-specific steeping and tea notes in one save', async () => {
   mount();
   click('Tea');

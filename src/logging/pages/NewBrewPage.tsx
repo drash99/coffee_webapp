@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppUser } from '../../auth/types';
 import { getSupabaseClient } from '../../config/supabase';
 import { FlavorWheelPicker } from '../components/FlavorWheelPicker';
-import { StarRating } from '../components/StarRating';
 import { AutocompleteInput } from '../components/AutocompleteInput';
+import { NewEntryRating, NewEntrySection, SavedProductControls, newEntrySubmitClass } from '../components/NewEntryForm';
 import { PhotoImportPanel } from '../components/PhotoImportPanel';
 import { useGrinderSuggestions } from '../hooks/useGrinderSuggestions';
 import { useBeanSuggestions } from '../hooks/useBeanSuggestions';
@@ -713,47 +713,24 @@ export function NewBrewPage({
           {getStorageErrorMessage(guestSuggestions.error, t('common.loadFailed'), t)}
         </p>
       )}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-        <h2 className="text-lg font-semibold">{t('newBrew.bean.title')}</h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">{t('newBrew.bean.savedList')}</label>
-            <select
-              className="w-full p-2 border rounded-lg bg-white"
-              value={selectedBeanUid}
-              onChange={(e) => {
-                const nextUid = e.target.value;
-                setSelectedBeanUid(nextUid);
-                setBeanMsg(null);
-                setPresetMsg(null);
-                if (!nextUid) {
-                  draftBeanUidRef.current = null;
-                  setBean(emptyBean);
-                  return;
-                }
-                const found = savedBeans.find((b) => b.uid === nextUid);
-                if (!found) return;
-                applySavedBeanDetails(found);
-              }}
-            >
-              <option value="">{t('newBrew.bean.savedList.none')}</option>
-              {savedBeans.map((b) => (
-                <option key={b.uid} value={b.uid}>
-                  {beanDisplayLabel(b, t('history.bean.fallbackLabel'))}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            className="px-3 py-2 rounded-lg border bg-white text-sm hover:bg-gray-50 disabled:bg-gray-100 whitespace-nowrap"
-            onClick={saveBeanOnly}
-            disabled={beanSaving}
-          >
-            {beanSaving ? t('newBrew.bean.save.saving') : t('newBrew.bean.save')}
-          </button>
-        </div>
+      <NewEntrySection title={t('newBrew.bean.title')}>
+        <SavedProductControls
+          label={t('newBrew.bean.savedList')} emptyLabel={t('newBrew.bean.savedList.none')} value={selectedBeanUid}
+          options={savedBeans.map(bean => ({ value: bean.uid, label: beanDisplayLabel(bean, t('history.bean.fallbackLabel')) }))}
+          onChange={nextUid => {
+            setSelectedBeanUid(nextUid);
+            setBeanMsg(null);
+            setPresetMsg(null);
+            if (!nextUid) {
+              draftBeanUidRef.current = null;
+              setBean(emptyBean);
+              return;
+            }
+            const found = savedBeans.find(bean => bean.uid === nextUid);
+            if (found) applySavedBeanDetails(found);
+          }}
+          save={{ label: t(beanSaving ? 'newBrew.bean.save.saving' : 'newBrew.bean.save'), onClick: saveBeanOnly, disabled: beanSaving }}
+        />
         {beanMsg && <div className="text-xs text-gray-600">{beanMsg}</div>}
         {(presetMsg || recentBrewLoading || recentBeanBrew) && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
@@ -877,20 +854,12 @@ export function NewBrewPage({
             onChange={(next) => setBean({ ...bean, cup_flavor_notes: next })}
           />
         </div>
-      </div>
+      </NewEntrySection>
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-        <h2 className="text-lg font-semibold">{t('newBrew.brew.title')}</h2>
+      <NewEntrySection title={t('newBrew.brew.title')}>
+        <NewEntryRating value={brew.rating} onChange={rating => setBrew({ ...brew, rating })} disabled={saving} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-gray-500 mb-1">{t('brew.field.rating')}</label>
-            <div className="flex items-center gap-3">
-              <StarRating value={brew.rating} onChange={(next) => setBrew({ ...brew, rating: next })} disabled={saving} />
-              <div className="text-sm text-gray-600 tabular-nums">{brew.rating.toFixed(1)}</div>
-            </div>
-          </div>
-
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">{t('brew.field.logDate')}</label>
             <input
@@ -1108,13 +1077,13 @@ export function NewBrewPage({
 
         <button
           type="button"
-          className="w-full px-3 py-2 rounded-lg bg-amber-700 text-white text-sm disabled:bg-gray-300"
+          className={newEntrySubmitClass}
           onClick={save}
           disabled={saving}
         >
           {saving ? t('newBrew.save.saving') : t('newBrew.save')}
         </button>
-      </div>
+      </NewEntrySection>
     </fieldset>
   );
 }
